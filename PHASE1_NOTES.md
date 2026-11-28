@@ -18,8 +18,12 @@ and `:androidApp` modules are untouched.
 
 ## Merge
 
-1. Unzip into the **root of your repository** (the folder that contains `settings.gradle.kts`),
-   answer "yes" to overwrite the three changed files (each change is purely additive).
+1. Unzip into the **root of your Gradle project** (the folder that contains `settings.gradle.kts`, `backdrop/`, `app/`,
+   `androidApp/`), answer "yes" to overwrite the three changed files (each change is purely additive).
+   `.github/workflows/build.yml` must be at the root of the *git repository*. If the Gradle project lives in a
+   sub-folder of the repository, the workflow finds it automatically and copies `rust-core/` and `filemanager/` into it
+   (it also adds `include(":filemanager")` and the coroutines catalog entry if they are missing). If `gradlew` is not
+   committed, the workflow falls back to Gradle 9.7.1 installed on the runner.
 2. `git add -A && git commit -m "Phase 1: Rust core engine + file manager shell" && git push`
 3. GitHub -> Actions -> "Build debug APK" runs on push (or press *Run workflow*).
    Download the artifact `glass-files-debug-apk` and install `filemanager-debug.apk`.

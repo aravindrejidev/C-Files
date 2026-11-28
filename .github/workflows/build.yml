@@ -17,6 +17,62 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
+      # The Gradle project (the folder that contains backdrop/, app/, androidApp/) may sit at the
+      # repository root or inside a sub-folder. Find it, and make sure rust-core/ and filemanager/
+      # end up inside it (they are copied in when they were unzipped one level above).
+      - name: Locate the Gradle project
+        id: loc
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "--- repository top level ---"
+          ls -la
+          BACKDROP=$(find . -maxdepth 3 -type f -path '*/backdrop/build.gradle.kts' -not -path './.git/*' | head -n 1 || true)
+          if [ -z "$BACKDROP" ]; then
+            echo "::error::Could not find the AndroidLiquidGlass-kmp project (a folder that contains backdrop/, app/ and androidApp/). Commit the whole project to this repository."
+            exit 1
+          fi
+          ROOT=$(dirname "$(dirname "$BACKDROP")")
+          echo "Gradle project root: $ROOT"
+
+          if [ "$ROOT" != "." ]; then
+            for d in rust-core filemanager; do
+              if [ -d "$d" ]; then
+                echo "Copying $d/ into $ROOT/"
+                rm -rf "$ROOT/$d"
+                cp -r "$d" "$ROOT/$d"
+              fi
+            done
+          fi
+          for d in rust-core filemanager; do
+            test -d "$ROOT/$d" || { echo "::error::$d/ was not found next to the Gradle project ($ROOT)"; exit 1; }
+          done
+
+          # Make sure the module is part of the build and the catalog has the coroutines entry.
+          SETTINGS="$ROOT/settings.gradle.kts"
+          grep -q 'include(":filemanager")' "$SETTINGS" || printf '\ninclude(":filemanager")\n' >> "$SETTINGS"
+          CATALOG="$ROOT/gradle/libs.versions.toml"
+          if ! grep -q 'kotlinx-coroutines-android' "$CATALOG"; then
+            python3 - "$CATALOG" <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p).read()
+          if 'coroutines =' not in s:
+              s = s.replace('[versions]\n', '[versions]\ncoroutines = "1.10.2"\n', 1)
+          s = s.replace('[libraries]\n', '[libraries]\nkotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }\n', 1)
+          open(p, 'w').write(s)
+          PY
+          fi
+          grep -q 'kotlinx-coroutines-android' "$CATALOG" || { echo "::error::could not add kotlinx-coroutines-android to $CATALOG"; exit 1; }
+
+          if [ -f "$ROOT/gradlew" ]; then
+            echo "gradle_version=wrapper" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::gradlew is not committed in $ROOT - using Gradle 9.7.1 installed on the runner instead"
+            echo "gradle_version=9.7.1" >> "$GITHUB_OUTPUT"
+          fi
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -25,6 +81,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.loc.outputs.gradle_version }}
 
       - name: Set up Rust (+ Android targets)
         uses: dtolnay/rust-toolchain@stable
@@ -34,7 +92,7 @@ jobs:
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust-core
+          workspaces: ${{ steps.loc.outputs.root }}/rust-core
 
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
@@ -52,24 +110,29 @@ jobs:
         run: yes | sdkmanager --licenses > /dev/null || true
 
       - name: Rust core tests (host)
-        working-directory: rust-core
+        working-directory: ${{ steps.loc.outputs.root }}/rust-core
         run: cargo test --no-default-features
 
       - name: Build debug APK (Rust core + Kotlin app)
+        working-directory: ${{ steps.loc.outputs.root }}
         run: |
-          chmod +x ./gradlew
-          ./gradlew :filemanager:assembleDebug --stacktrace
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew :filemanager:assembleDebug --stacktrace
+          else
+            gradle :filemanager:assembleDebug --stacktrace
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: glass-files-debug-apk
-          path: filemanager/build/outputs/apk/debug/*.apk
+          path: ${{ steps.loc.outputs.root }}/filemanager/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Upload native libraries (for inspection)
         uses: actions/upload-artifact@v4
         with:
           name: libfm_core-android
-          path: filemanager/src/main/jniLibs/**/libfm_core.so
+          path: ${{ steps.loc.outputs.root }}/filemanager/src/main/jniLibs/**/libfm_core.so
           if-no-files-found: warn
