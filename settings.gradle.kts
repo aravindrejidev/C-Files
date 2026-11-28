@@ -23,7 +23,11 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Glass"
-include(":backdrop")
-include(":app")
-include(":androidApp")
+
+// UI modules of the AndroidLiquidGlass-kmp template are included when they are present in the
+// repository. This lets the file manager build on its own (Phase 1) and still merge cleanly
+// into the full template project.
+for (module in listOf("backdrop", "app", "androidApp")) {
+    if (file("$module/build.gradle.kts").isFile) include(":$module")
+}
 include(":filemanager")

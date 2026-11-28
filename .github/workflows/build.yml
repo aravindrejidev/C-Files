@@ -28,11 +28,15 @@ jobs:
           echo "--- repository top level ---"
           ls -la
           BACKDROP=$(find . -maxdepth 3 -type f -path '*/backdrop/build.gradle.kts' -not -path './.git/*' | head -n 1 || true)
-          if [ -z "$BACKDROP" ]; then
-            echo "::error::Could not find the AndroidLiquidGlass-kmp project (a folder that contains backdrop/, app/ and androidApp/). Commit the whole project to this repository."
+          if [ -n "$BACKDROP" ]; then
+            ROOT=$(dirname "$(dirname "$BACKDROP")")
+          elif [ -f ./settings.gradle.kts ] && [ -d ./filemanager ] && [ -d ./rust-core ]; then
+            echo "The AndroidLiquidGlass-kmp UI modules are not in this repository - building the file manager standalone (fine for Phase 1)."
+            ROOT="."
+          else
+            echo "::error::Could not find a Gradle project: expected settings.gradle.kts, filemanager/ and rust-core/ at the repository root (or inside the AndroidLiquidGlass-kmp folder)."
             exit 1
           fi
-          ROOT=$(dirname "$(dirname "$BACKDROP")")
           echo "Gradle project root: $ROOT"
 
           if [ "$ROOT" != "." ]; then

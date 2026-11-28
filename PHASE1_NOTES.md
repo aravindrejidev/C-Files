@@ -11,7 +11,8 @@ and `:androidApp` modules are untouched.
 | `rust-core/**` | new | Rust crate `fm_core` (cdylib): listing, copy/move engine, BLAKE3 verify, journal, queue, JNI bridge, tests |
 | `filemanager/**` | new | Android application module `com.glassfm.files` (Compose foundation UI, service, SAF) |
 | `.github/workflows/build.yml` | new | `workflow_dispatch` + `push` -> builds the debug APK, uploads it as an artifact |
-| `settings.gradle.kts` | changed | original file + one line: `include(":filemanager")` |
+| `settings.gradle.kts` | changed | original file; the UI modules are now included only if their folders exist, plus `include(":filemanager")` |
+| `gradle.properties`, `gradlew`, `gradlew.bat`, `gradle/wrapper/*` | new (identical copies from the template) | lets the module build on its own, without the template's UI modules |
 | `gradle/libs.versions.toml` | changed | original file + `coroutines = "1.10.2"` and `kotlinx-coroutines-android` |
 | `.gitignore` | changed | original file + Rust/jniLibs build output ignores |
 | `PHASE1_NOTES.md` | new | this file |
