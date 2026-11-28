@@ -1,0 +1,75 @@
+name: Build debug APK
+
+on:
+  workflow_dispatch:
+  push:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Rust (+ Android targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-core
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Make sure an Android NDK is available
+        run: |
+          if [ -z "$ANDROID_NDK_HOME" ] || [ ! -d "$ANDROID_NDK_HOME" ]; then
+            yes | sdkmanager --licenses > /dev/null || true
+            sdkmanager "ndk;27.2.12479018"
+            echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          fi
+          echo "NDK: ${ANDROID_NDK_HOME:-<set by previous step>}"
+
+      - name: Accept Android SDK licenses (Gradle downloads missing platform / build-tools)
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Rust core tests (host)
+        working-directory: rust-core
+        run: cargo test --no-default-features
+
+      - name: Build debug APK (Rust core + Kotlin app)
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :filemanager:assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: glass-files-debug-apk
+          path: filemanager/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload native libraries (for inspection)
+        uses: actions/upload-artifact@v4
+        with:
+          name: libfm_core-android
+          path: filemanager/src/main/jniLibs/**/libfm_core.so
+          if-no-files-found: warn
