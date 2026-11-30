@@ -33,7 +33,9 @@ val cargoNdkBuild = tasks.register<Exec>("cargoNdkBuild") {
     inputs.dir(rustDir.dir("src"))
     inputs.file(rustDir.file("Cargo.toml"))
     outputs.dir(jniLibsDir)
-    onlyIf { !skipRust }
+    // A plain boolean (no lambda): lambdas in the build script capture the script object, which the
+    // configuration cache cannot serialize.
+    enabled = !skipRust
 }
 
 // Run before anything reads src/main/jniLibs (explicit link: Gradle validates task inputs/outputs).
@@ -53,8 +55,8 @@ android {
         applicationId = "com.glassfm.files"
         minSdk = 23
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0-phase1"
+        versionCode = 2
+        versionName = "0.2.0-phase2"
         androidResources.localeFilters += arrayOf("en")
 
         ndk {
@@ -101,4 +103,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.kotlinx.coroutines.android)
+
+    // Phase 2: Liquid Glass (vendored Kyant backdrop library, Android-only) + its shape primitives.
+    implementation(project(":backdrop-android"))
+    implementation(libs.kyant.shapes)
 }

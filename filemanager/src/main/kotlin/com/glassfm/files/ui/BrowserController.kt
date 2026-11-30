@@ -21,6 +21,8 @@ import com.glassfm.files.transfer.PlanResult
 import com.glassfm.files.transfer.TransferPlanner
 import com.glassfm.files.transfer.TransferStore
 import com.glassfm.files.transfer.TransferUi
+import com.glassfm.files.ui.glass.GlassDefaults
+import com.glassfm.files.ui.glass.GlassMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,6 +38,7 @@ sealed interface DialogState {
     data class Rename(val entry: FileEntry) : DialogState
     data class Delete(val entries: List<FileEntry>) : DialogState
     data object Settings : DialogState
+    data object Transfers : DialogState
     data class Details(
         val entry: FileEntry,
         val hash: String? = null,
@@ -62,7 +65,8 @@ data class BrowserState(
     val showHidden: Boolean = false,
     val chunkMiB: Int = 4,
     val verify: Boolean = true,
-    val conflict: ConflictPolicy = ConflictPolicy.KeepBoth
+    val conflict: ConflictPolicy = ConflictPolicy.KeepBoth,
+    val glassMode: GlassMode = GlassMode.Lite
 ) {
     val current: Location? get() = trail.lastOrNull()
 }
@@ -87,7 +91,8 @@ class BrowserController(
             showHidden = prefs.showHidden,
             chunkMiB = prefs.chunkMiB,
             verify = prefs.verify,
-            conflict = prefs.conflict
+            conflict = prefs.conflict,
+            glassMode = GlassMode.fromId(prefs.glassModeId) ?: GlassDefaults.pick(app)
         )
     )
         private set
@@ -98,7 +103,7 @@ class BrowserController(
     private var loadJob: Job? = null
     private var toastJob: Job? = null
 
-    val canGoBack: Boolean get() = state.selecting || state.trail.isNotEmpty()
+    val canGoBack: Boolean get() = state.dialog != null || state.selecting || state.trail.isNotEmpty()
 
     /** Live list of transfers for the overlay. */
     val jobs: StateFlow<List<TransferUi>> get() = store.jobs
@@ -316,6 +321,10 @@ class BrowserController(
         state = state.copy(dialog = DialogState.Settings)
     }
 
+    fun showTransfers() {
+        state = state.copy(dialog = DialogState.Transfers)
+    }
+
     fun dismissDialog() {
         state = state.copy(dialog = null)
     }
@@ -432,6 +441,11 @@ class BrowserController(
     fun setConflict(p: ConflictPolicy) {
         prefs.conflict = p
         state = state.copy(conflict = p)
+    }
+
+    fun setGlassMode(m: GlassMode) {
+        prefs.glassModeId = m.id
+        state = state.copy(glassMode = m)
     }
 
     // ------------------------------------------------------------------ transfers (thin wrappers)

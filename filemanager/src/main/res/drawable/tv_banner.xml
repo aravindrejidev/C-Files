@@ -1,22 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV launcher banner (320x180 dp): dark aurora wallpaper + a glass plate holding a folder and a storage bar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="320dp"
     android:height="180dp"
     android:viewportWidth="320"
     android:viewportHeight="180">
+
+    <!-- wallpaper -->
     <path
-        android:fillColor="#0E1530"
+        android:fillColor="#070B18"
         android:pathData="M0,0h320v180h-320z" />
+
+    <!-- aurora blobs (circles drawn with two arcs) -->
     <path
-        android:fillColor="#1F2A5A"
-        android:pathData="M0,120L320,70L320,180L0,180z" />
+        android:fillColor="#552F8CFF"
+        android:pathData="M-30,30 a90,90 0 1,0 180,0 a90,90 0 1,0 -180,0 z" />
+    <path
+        android:fillColor="#447C5CFF"
+        android:pathData="M170,150 a100,100 0 1,0 200,0 a100,100 0 1,0 -200,0 z" />
+    <path
+        android:fillColor="#3326D3C4"
+        android:pathData="M220,30 a60,60 0 1,0 120,0 a60,60 0 1,0 -120,0 z" />
+
+    <!-- glass plate -->
+    <path
+        android:fillColor="#26FFFFFF"
+        android:strokeColor="#59FFFFFF"
+        android:strokeWidth="1.2"
+        android:pathData="M106,34 L214,34 Q240,34 240,60 L240,120 Q240,146 214,146 L106,146 Q80,146 80,120 L80,60 Q80,34 106,34 Z" />
+    <!-- soft top highlight of the plate -->
+    <path
+        android:fillColor="#1FFFFFFF"
+        android:pathData="M106,34 L214,34 Q240,34 240,60 L240,70 L80,70 L80,60 Q80,34 106,34 Z" />
+
+    <!-- folder -->
     <path
         android:fillColor="#E0A93A"
-        android:pathData="M115,52 L148,52 L158,64 L205,64 Q211,64 211,70 L211,112 Q211,118 205,118 L115,118 Q109,118 109,112 L109,58 Q109,52 115,52 Z" />
+        android:pathData="M120,50 L146,50 L154,60 L200,60 Q206,60 206,66 L206,100 Q206,106 200,106 L120,106 Q114,106 114,100 L114,56 Q114,50 120,50 Z" />
     <path
         android:fillColor="#FFC857"
-        android:pathData="M115,72 L205,72 Q211,72 211,78 L211,112 Q211,118 205,118 L115,118 Q109,118 109,112 L109,78 Q109,72 115,72 Z" />
+        android:pathData="M120,68 L200,68 Q206,68 206,74 L206,100 Q206,106 200,106 L120,106 Q114,106 114,100 L114,74 Q114,68 120,68 Z" />
     <path
         android:fillColor="#66FFFFFF"
-        android:pathData="M115,72 L205,72 Q211,72 211,78 L211,84 L109,89 L109,78 Q109,72 115,72 Z" />
+        android:pathData="M120,68 L200,68 Q206,68 206,74 L206,78 L114,83 L114,74 Q114,68 120,68 Z" />
+
+    <!-- storage bar -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M112,120 L208,120 Q212,120 212,124 L212,126 Q212,130 208,130 L112,130 Q108,130 108,126 L108,124 Q108,120 112,120 Z" />
+    <path
+        android:fillColor="#FF2F8CFF"
+        android:pathData="M112,120 L162,120 Q166,120 166,124 L166,126 Q166,130 162,130 L112,130 Q108,130 108,126 L108,124 Q108,120 112,120 Z" />
 </vector>

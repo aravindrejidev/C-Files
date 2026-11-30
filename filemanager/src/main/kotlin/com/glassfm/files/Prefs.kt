@@ -33,6 +33,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("ascending", true)
         set(v) = sp.edit().putBoolean("ascending", v).apply()
 
+    /** Liquid Glass quality (GlassMode id). -1 = never chosen: the UI picks a default for the device. */
+    var glassModeId: Int
+        get() = sp.getInt("glass_mode", -1)
+        set(v) = sp.edit().putInt("glass_mode", v).apply()
+
     var askedNotifications: Boolean
         get() = sp.getBoolean("asked_notifications", false)
         set(v) = sp.edit().putBoolean("asked_notifications", v).apply()

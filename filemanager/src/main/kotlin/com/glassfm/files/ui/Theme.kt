@@ -1,40 +1,20 @@
 package com.glassfm.files.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,39 +24,24 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Phase 1 look: plain dark "frosted" panels. The real Liquid Glass styling arrives in Phase 2. */
+/** Colours of the (dark) Liquid Glass theme. */
 object Palette {
-    val bgTop = Color(0xFF0A0F1F)
-    val bgBottom = Color(0xFF161D3A)
-    val surface = Color(0x14FFFFFF)
-    val surfaceStrong = Color(0x24FFFFFF)
-    val focusFill = Color(0x30FFFFFF)
-    val stroke = Color(0x1AFFFFFF)
-    val accent = Color(0xFF5AA9FF)
+    val bgBase = Color(0xFF070B18)
+    val panelSolid = Color(0xFF1A2142)
+    val stroke = Color(0x2EFFFFFF)
+    val rowFill = Color(0x14FFFFFF)
+    val rowFillSelected = Color(0x3D3D9BFF)
+    val accent = Color(0xFF2F8CFF)
     val accentText = Color(0xFF06101F)
-    val text = Color(0xFFEAF0FF)
-    val subtext = Color(0xFF9AA6C7)
+    val text = Color(0xFFF4F7FF)
+    val subtext = Color(0xFFB4BED8)
     val danger = Color(0xFFFF6B6B)
     val ok = Color(0xFF5BD98B)
     val warn = Color(0xFFFFC857)
-    val dialog = Color(0xFF1A2142)
     val folder = Color(0xFFFFC857)
 }
 
 val LocalTv = staticCompositionLocalOf { false }
-
-@Composable
-fun AppTheme(tv: Boolean, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalTv provides tv) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Palette.bgTop, Palette.bgBottom)))
-        ) {
-            content()
-        }
-    }
-}
 
 @Composable
 fun Txt(
@@ -101,99 +66,6 @@ fun Txt(
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis
     )
-}
-
-/**
- * Base building block: a rounded panel that is focusable when it has [onClick] (touch + D-pad),
- * shows a clear focus ring for TV remotes, a pressed state, and a "selected" tint.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun GlassSurface(
-    modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
-    onClick: (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    selected: Boolean = false,
-    tint: Color = Palette.surface,
-    focusRequester: FocusRequester? = null,
-    content: @Composable BoxScope.() -> Unit
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val pressed by interaction.collectIsPressedAsState()
-
-    val fill = when {
-        !enabled -> tint.copy(alpha = tint.alpha * 0.4f)
-        pressed -> Palette.accent.copy(alpha = 0.38f)
-        focused -> Palette.focusFill
-        selected -> Palette.accent.copy(alpha = 0.24f)
-        else -> tint
-    }
-    val borderColor = when {
-        focused -> Palette.accent
-        selected -> Palette.accent.copy(alpha = 0.65f)
-        else -> Palette.stroke
-    }
-    val borderWidth = if (focused) 2.5.dp else 1.dp
-
-    var m = modifier
-    if (focusRequester != null) m = m.focusRequester(focusRequester)
-    m = m
-        .clip(shape)
-        .background(fill, shape)
-        .border(borderWidth, borderColor, shape)
-    if (onClick != null) {
-        m = m.combinedClickable(
-            interactionSource = interaction,
-            indication = null,
-            enabled = enabled,
-            onClick = onClick,
-            onLongClick = onLongClick
-        )
-    }
-    Box(modifier = m, content = content)
-}
-
-@Composable
-fun GButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    primary: Boolean = false,
-    danger: Boolean = false,
-    selected: Boolean = false,
-    compact: Boolean = false,
-    focusRequester: FocusRequester? = null
-) {
-    val tv = LocalTv.current
-    val tint = when {
-        primary -> Palette.accent.copy(alpha = 0.85f)
-        danger -> Palette.danger.copy(alpha = 0.28f)
-        else -> Palette.surfaceStrong
-    }
-    GlassSurface(
-        modifier = modifier.heightIn(min = if (tv) 52.dp else 44.dp),
-        shape = RoundedCornerShape(14.dp),
-        onClick = onClick,
-        enabled = enabled,
-        selected = selected,
-        tint = tint,
-        focusRequester = focusRequester
-    ) {
-        Txt(
-            text = label,
-            size = 14.sp,
-            weight = FontWeight.Medium,
-            color = if (primary) Palette.accentText else Palette.text,
-            align = TextAlign.Center,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = if (compact) 8.dp else 16.dp, vertical = 10.dp)
-        )
-    }
 }
 
 // --------------------------------------------------------------------------- icons (drawn, no assets)
@@ -254,7 +126,7 @@ fun BackArrow(modifier: Modifier = Modifier, size: Dp = 24.dp, color: Color = Pa
     Canvas(modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val stroke = Stroke(width = w * 0.10f, cap = StrokeCap.Round)
+        val stroke = Stroke(width = w * 0.10f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         val p = Path().apply {
             moveTo(w * 0.62f, h * 0.18f)
             lineTo(w * 0.30f, h * 0.50f)
@@ -276,14 +148,82 @@ fun CheckBox(checked: Boolean, modifier: Modifier = Modifier, size: Dp = 24.dp) 
                 lineTo(w * 0.44f, h * 0.68f)
                 lineTo(w * 0.75f, h * 0.33f)
             }
-            drawPath(p, Palette.accentText, style = Stroke(width = w * 0.11f, cap = StrokeCap.Round))
+            drawPath(p, Color.White, style = Stroke(width = w * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         } else {
             drawCircle(Palette.subtext, radius = w / 2f - 1.5f, style = Stroke(width = 2f))
         }
     }
 }
 
-/** Icon colour by file type (cheap categorisation, enough for Phase 1). */
+/** Two opposite arrows: "transfers". */
+@Composable
+fun TransferIcon(modifier: Modifier = Modifier, size: Dp = 26.dp, color: Color = Palette.text) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val sw = w * 0.09f
+        val st = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        // down arrow (left)
+        drawLine(color, Offset(w * 0.32f, h * 0.18f), Offset(w * 0.32f, h * 0.82f), sw, StrokeCap.Round)
+        drawPath(
+            Path().apply {
+                moveTo(w * 0.18f, h * 0.66f); lineTo(w * 0.32f, h * 0.82f); lineTo(w * 0.46f, h * 0.66f)
+            },
+            color, style = st
+        )
+        // up arrow (right)
+        drawLine(color, Offset(w * 0.68f, h * 0.18f), Offset(w * 0.68f, h * 0.82f), sw, StrokeCap.Round)
+        drawPath(
+            Path().apply {
+                moveTo(w * 0.54f, h * 0.34f); lineTo(w * 0.68f, h * 0.18f); lineTo(w * 0.82f, h * 0.34f)
+            },
+            color, style = st
+        )
+    }
+}
+
+/** A gear: ring + eight teeth. */
+@Composable
+fun GearIcon(modifier: Modifier = Modifier, size: Dp = 26.dp, color: Color = Palette.text) {
+    Canvas(modifier.size(size)) {
+        val r = this.size.minDimension
+        val c = center
+        for (i in 0 until 8) {
+            rotate(degrees = i * 45f, pivot = c) {
+                drawRoundRect(
+                    color,
+                    Offset(c.x - r * 0.07f, c.y - r * 0.46f),
+                    Size(r * 0.14f, r * 0.20f),
+                    CornerRadius(r * 0.03f, r * 0.03f)
+                )
+            }
+        }
+        drawCircle(color, radius = r * 0.27f, center = c, style = Stroke(width = r * 0.12f))
+    }
+}
+
+/** Small circular progress ring (0..1). */
+@Composable
+fun ProgressRing(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    size: Dp = 26.dp,
+    color: Color = Palette.accent,
+    track: Color = Color.White.copy(alpha = 0.22f)
+) {
+    Canvas(modifier.size(size)) {
+        val sw = this.size.minDimension * 0.14f
+        val d = this.size.minDimension - sw
+        val tl = Offset(sw / 2f, sw / 2f)
+        drawArc(track, 0f, 360f, false, tl, Size(d, d), style = Stroke(width = sw))
+        drawArc(
+            color, -90f, 360f * fraction.coerceIn(0f, 1f), false, tl, Size(d, d),
+            style = Stroke(width = sw, cap = StrokeCap.Round)
+        )
+    }
+}
+
+/** Icon colour by file type (cheap categorisation, enough for now). */
 fun typeColor(ext: String): Color = when (ext) {
     "jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "avif", "svg" -> Color(0xFF6BD6A5)
     "mp4", "mkv", "avi", "mov", "webm", "ts", "m4v", "3gp", "wmv" -> Color(0xFFFF8A65)

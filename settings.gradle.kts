@@ -30,4 +30,5 @@ rootProject.name = "Glass"
 for (module in listOf("backdrop", "app", "androidApp")) {
     if (file("$module/build.gradle.kts").isFile) include(":$module")
 }
+include(":backdrop-android")
 include(":filemanager")

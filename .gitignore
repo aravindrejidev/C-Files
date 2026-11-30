@@ -18,5 +18,6 @@ local.properties
 # --- Glass Files (Rust core + Android shell) ---
 /rust-core/target
 /filemanager/build
+/backdrop-android/build
 /filemanager/src/main/jniLibs
 *.so

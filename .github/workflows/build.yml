@@ -18,8 +18,8 @@ jobs:
         uses: actions/checkout@v4
 
       # The Gradle project (the folder that contains backdrop/, app/, androidApp/) may sit at the
-      # repository root or inside a sub-folder. Find it, and make sure rust-core/ and filemanager/
-      # end up inside it (they are copied in when they were unzipped one level above).
+      # repository root or inside a sub-folder. Find it, and make sure rust-core/, filemanager/ and
+      # backdrop-android/ end up inside it (they are copied in when they were unzipped one level above).
       - name: Locate the Gradle project
         id: loc
         shell: bash
@@ -30,17 +30,17 @@ jobs:
           BACKDROP=$(find . -maxdepth 3 -type f -path '*/backdrop/build.gradle.kts' -not -path './.git/*' | head -n 1 || true)
           if [ -n "$BACKDROP" ]; then
             ROOT=$(dirname "$(dirname "$BACKDROP")")
-          elif [ -f ./settings.gradle.kts ] && [ -d ./filemanager ] && [ -d ./rust-core ]; then
-            echo "The AndroidLiquidGlass-kmp UI modules are not in this repository - building the file manager standalone (fine for Phase 1)."
+          elif [ -f ./settings.gradle.kts ] && [ -d ./filemanager ] && [ -d ./rust-core ] && [ -d ./backdrop-android ]; then
+            echo "Standalone layout: filemanager/, rust-core/ and the vendored backdrop-android/ module sit at the repository root."
             ROOT="."
           else
-            echo "::error::Could not find a Gradle project: expected settings.gradle.kts, filemanager/ and rust-core/ at the repository root (or inside the AndroidLiquidGlass-kmp folder)."
+            echo "::error::Could not find a Gradle project: expected settings.gradle.kts, filemanager/, rust-core/ and backdrop-android/ at the repository root (or inside the AndroidLiquidGlass-kmp folder)."
             exit 1
           fi
           echo "Gradle project root: $ROOT"
 
           if [ "$ROOT" != "." ]; then
-            for d in rust-core filemanager; do
+            for d in rust-core filemanager backdrop-android; do
               if [ -d "$d" ]; then
                 echo "Copying $d/ into $ROOT/"
                 rm -rf "$ROOT/$d"
@@ -48,12 +48,13 @@ jobs:
               fi
             done
           fi
-          for d in rust-core filemanager; do
+          for d in rust-core filemanager backdrop-android; do
             test -d "$ROOT/$d" || { echo "::error::$d/ was not found next to the Gradle project ($ROOT)"; exit 1; }
           done
 
-          # Make sure the module is part of the build and the catalog has the coroutines entry.
+          # Make sure the modules are part of the build and the catalog has the entries they need.
           SETTINGS="$ROOT/settings.gradle.kts"
+          grep -q 'include(":backdrop-android")' "$SETTINGS" || printf '\ninclude(":backdrop-android")\n' >> "$SETTINGS"
           grep -q 'include(":filemanager")' "$SETTINGS" || printf '\ninclude(":filemanager")\n' >> "$SETTINGS"
           CATALOG="$ROOT/gradle/libs.versions.toml"
           if ! grep -q 'kotlinx-coroutines-android' "$CATALOG"; then
@@ -68,6 +69,9 @@ jobs:
           PY
           fi
           grep -q 'kotlinx-coroutines-android' "$CATALOG" || { echo "::error::could not add kotlinx-coroutines-android to $CATALOG"; exit 1; }
+          for entry in 'kyant-shapes' 'android-multiplatform-library' 'kotlin-multiplatform' 'kotlin-compose' 'android-application'; do
+            grep -q "^$entry " "$CATALOG" || { echo "::error::$CATALOG has no '$entry' entry (needed by :backdrop-android / :filemanager)"; exit 1; }
+          done
 
           if [ -f "$ROOT/gradlew" ]; then
             echo "gradle_version=wrapper" >> "$GITHUB_OUTPUT"

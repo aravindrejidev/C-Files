@@ -64,6 +64,8 @@ struct Stats {
     activity: AtomicU64,
 }
 
+// `fetch_update` is renamed `try_update` on very new compilers; keep the name that works on rust 1.75+.
+#[allow(deprecated)]
 fn add_signed(a: &AtomicU64, d: i64) {
     if d >= 0 {
         a.fetch_add(d as u64, Ordering::Relaxed);
