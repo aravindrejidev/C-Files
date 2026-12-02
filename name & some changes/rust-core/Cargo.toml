@@ -1,0 +1,37 @@
+[package]
+name = "fm_core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+publish = false
+description = "Rust core engine for the Glass file manager: listing, chunked copy/move, BLAKE3 verification, journal, queue, JNI bridge"
+
+[lib]
+name = "fm_core"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["jni-bridge"]
+# The JNI bridge is only needed for the Android build. Host-side unit tests can
+# run with `--no-default-features`.
+jni-bridge = ["dep:jni"]
+
+[dependencies]
+# `pure` = portable Rust implementation only (no C / assembly, so no `cc`
+# toolchain dependency under cargo-ndk). Still far faster than any USB link.
+blake3 = { version = "1.5", default-features = false, features = ["std", "pure"] }
+libc = "0.2"
+jni = { version = "=0.21.1", optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = false
+strip = true
+# NOTE: panic stays "unwind" on purpose. Every JNI entry point wraps its body in
+# catch_unwind so that a bug can never take the whole app process down.
+
+# Integration tests copy tens of MiB through a pure-Rust BLAKE3; keep them quick in CI.
+[profile.test]
+opt-level = 2

@@ -1,0 +1,161 @@
+name: Build debug APK
+
+on:
+  workflow_dispatch:
+  push:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      # The Gradle project (the folder that contains backdrop/, app/, androidApp/) may sit at the
+      # repository root or inside a sub-folder. Find it, and make sure rust-core/, filemanager/ and
+      # backdrop-android/ end up inside it (they are copied in when they were unzipped one level above).
+      - name: Locate the Gradle project
+        id: loc
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "--- repository top level ---"
+          ls -la
+          BACKDROP=$(find . -maxdepth 3 -type f -path '*/backdrop/build.gradle.kts' -not -path './.git/*' | head -n 1 || true)
+          if [ -n "$BACKDROP" ]; then
+            ROOT=$(dirname "$(dirname "$BACKDROP")")
+          elif [ -f ./settings.gradle.kts ] && [ -d ./filemanager ] && [ -d ./rust-core ] && [ -d ./backdrop-android ]; then
+            echo "Standalone layout: filemanager/, rust-core/ and the vendored backdrop-android/ module sit at the repository root."
+            ROOT="."
+          else
+            echo "::error::Could not find a Gradle project: expected settings.gradle.kts, filemanager/, rust-core/ and backdrop-android/ at the repository root (or inside the AndroidLiquidGlass-kmp folder)."
+            exit 1
+          fi
+          echo "Gradle project root: $ROOT"
+
+          if [ "$ROOT" != "." ]; then
+            for d in rust-core filemanager backdrop-android; do
+              if [ -d "$d" ]; then
+                echo "Copying $d/ into $ROOT/"
+                rm -rf "$ROOT/$d"
+                cp -r "$d" "$ROOT/$d"
+              fi
+            done
+          fi
+          for d in rust-core filemanager backdrop-android; do
+            test -d "$ROOT/$d" || { echo "::error::$d/ was not found next to the Gradle project ($ROOT)"; exit 1; }
+          done
+
+          # Make sure the modules are part of the build and the catalog has the entries they need.
+          SETTINGS="$ROOT/settings.gradle.kts"
+          grep -q 'include(":backdrop-android")' "$SETTINGS" || printf '\ninclude(":backdrop-android")\n' >> "$SETTINGS"
+          grep -q 'include(":filemanager")' "$SETTINGS" || printf '\ninclude(":filemanager")\n' >> "$SETTINGS"
+          CATALOG="$ROOT/gradle/libs.versions.toml"
+          if ! grep -q 'kotlinx-coroutines-android' "$CATALOG"; then
+            python3 - "$CATALOG" <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p).read()
+          if 'coroutines =' not in s:
+              s = s.replace('[versions]\n', '[versions]\ncoroutines = "1.10.2"\n', 1)
+          s = s.replace('[libraries]\n', '[libraries]\nkotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }\n', 1)
+          open(p, 'w').write(s)
+          PY
+          fi
+          grep -q 'kotlinx-coroutines-android' "$CATALOG" || { echo "::error::could not add kotlinx-coroutines-android to $CATALOG"; exit 1; }
+          for entry in 'kyant-shapes' 'android-multiplatform-library' 'kotlin-multiplatform' 'kotlin-compose' 'android-application'; do
+            grep -q "^$entry " "$CATALOG" || { echo "::error::$CATALOG has no '$entry' entry (needed by :backdrop-android / :filemanager)"; exit 1; }
+          done
+
+          if [ -f "$ROOT/gradlew" ]; then
+            echo "gradle_version=wrapper" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::gradlew is not committed in $ROOT - using Gradle 9.7.1 installed on the runner instead"
+            echo "gradle_version=9.7.1" >> "$GITHUB_OUTPUT"
+          fi
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+
+      # The app was renamed from "Glass Files" (com.glassfm.files) to "C-Files" (com.cfiles.app). A ZIP can
+      # overwrite files but never delete them, so the old source folder may still be in the repository. Two
+      # copies of the same classes (and two R classes) would break the build, so remove the old one here.
+      - name: Remove sources left over from the old package name
+        shell: bash
+        run: |
+          set -euo pipefail
+          OLD="${{ steps.loc.outputs.root }}/filemanager/src/main/kotlin/com/glassfm"
+          if [ -d "$OLD" ]; then
+            echo "Removing stale $OLD"
+            rm -rf "$OLD"
+          else
+            echo "No stale sources found."
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.loc.outputs.gradle_version }}
+
+      - name: Set up Rust (+ Android targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ steps.loc.outputs.root }}/rust-core
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Make sure an Android NDK is available
+        run: |
+          if [ -z "$ANDROID_NDK_HOME" ] || [ ! -d "$ANDROID_NDK_HOME" ]; then
+            yes | sdkmanager --licenses > /dev/null || true
+            sdkmanager "ndk;27.2.12479018"
+            echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          fi
+          echo "NDK: ${ANDROID_NDK_HOME:-<set by previous step>}"
+
+      - name: Accept Android SDK licenses (Gradle downloads missing platform / build-tools)
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Rust core tests (host)
+        working-directory: ${{ steps.loc.outputs.root }}/rust-core
+        run: cargo test --no-default-features
+
+      - name: Build debug APK (Rust core + Kotlin app)
+        working-directory: ${{ steps.loc.outputs.root }}
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew :filemanager:assembleDebug --stacktrace
+          else
+            gradle :filemanager:assembleDebug --stacktrace
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: c-files-debug-apk
+          path: ${{ steps.loc.outputs.root }}/filemanager/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload native libraries (for inspection)
+        uses: actions/upload-artifact@v4
+        with:
+          name: libfm_core-android
+          path: ${{ steps.loc.outputs.root }}/filemanager/src/main/jniLibs/**/libfm_core.so
+          if-no-files-found: warn
