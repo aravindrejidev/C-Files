@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -266,7 +267,7 @@ fun GearIcon(modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = Pal
         val r = this.size.minDimension
         val c = center
         for (i in 0 until 8) {
-            androidx.compose.ui.graphics.drawscope.rotate(degrees = i * 45f, pivot = c) {
+            rotate(degrees = i * 45f, pivot = c) {
                 drawRoundRect(
                     color,
                     Offset(c.x - r * 0.07f, c.y - r * 0.47f),
