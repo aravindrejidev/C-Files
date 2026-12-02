@@ -15,7 +15,7 @@
 local.properties
 /.kotlin
 
-# --- Glass Files (Rust core + Android shell) ---
+# --- C-Files (Rust core + Android shell) ---
 /rust-core/target
 /filemanager/build
 /backdrop-android/build

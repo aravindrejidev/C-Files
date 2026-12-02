@@ -47,16 +47,16 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders"
 }
 
 android {
-    namespace = "com.glassfm.files"
+    namespace = "com.cfiles.app"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "com.glassfm.files"
+        applicationId = "com.cfiles.app"
         minSdk = 23
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0-phase2"
+        versionCode = 3
+        versionName = "0.3.0"
         androidResources.localeFilters += arrayOf("en")
 
         ndk {

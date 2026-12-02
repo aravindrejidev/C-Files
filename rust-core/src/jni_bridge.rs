@@ -1,14 +1,14 @@
 //! JNI bridge between the Kotlin layer and the engine.
 //!
-//! Kotlin side (see `filemanager/src/main/kotlin/com/glassfm/files/core/NativeCore.kt`):
+//! Kotlin side (see `filemanager/src/main/kotlin/com/cfiles/app/core/NativeCore.kt`):
 //!
 //! ```text
-//! package com.glassfm.files.core
+//! package com.cfiles.app.core
 //! object NativeCore { @JvmStatic external fun nativeXxx(...) }
 //! interface HostCallbacks { onProgress / onState / onTaskFailed / openFd / deleteUri }
 //! ```
 //!
-//! **If you rename that Kotlin package/class, rename the `Java_com_glassfm_files_core_NativeCore_*`
+//! **If you rename that Kotlin package/class, rename the `Java_com_cfiles_app_core_NativeCore_*`
 //! symbols below accordingly.**
 //!
 //! Design notes
@@ -213,7 +213,7 @@ fn throw_io(env: &mut JNIEnv, msg: &str) {
 // ------------------------------------------------------------------ exported functions
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeInit<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeInit<'l>(
     mut env: JNIEnv<'l>,
     _class: JClass<'l>,
     journal_dir: JString<'l>,
@@ -254,7 +254,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeInit<'l>(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeConfigure<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeConfigure<'l>(
     _env: JNIEnv<'l>,
     _class: JClass<'l>,
     chunk_kib: jint,
@@ -287,7 +287,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeConfigure<'l
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeVersion<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeVersion<'l>(
     mut env: JNIEnv<'l>,
     _class: JClass<'l>,
 ) -> jstring {
@@ -299,7 +299,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeVersion<'l>(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeListDir<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeListDir<'l>(
     mut env: JNIEnv<'l>,
     _class: JClass<'l>,
     path: JString<'l>,
@@ -348,7 +348,7 @@ fn default_opts() -> Options {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeSubmitPaths<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeSubmitPaths<'l>(
     mut env: JNIEnv<'l>,
     _class: JClass<'l>,
     kind: jint,
@@ -376,7 +376,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeSubmitPaths<
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeSubmitTasks<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeSubmitTasks<'l>(
     mut env: JNIEnv<'l>,
     _class: JClass<'l>,
     kind: jint,
@@ -425,7 +425,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeSubmitTasks<
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativePause<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativePause<'l>(
     _env: JNIEnv<'l>,
     _class: JClass<'l>,
     job: jlong,
@@ -438,7 +438,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativePause<'l>(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeResume<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeResume<'l>(
     _env: JNIEnv<'l>,
     _class: JClass<'l>,
     job: jlong,
@@ -451,7 +451,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeResume<'l>(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeCancel<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeCancel<'l>(
     _env: JNIEnv<'l>,
     _class: JClass<'l>,
     job: jlong,
@@ -464,7 +464,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeCancel<'l>(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeResumeDisconnected<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeResumeDisconnected<'l>(
     _env: JNIEnv<'l>,
     _class: JClass<'l>,
 ) {
@@ -476,7 +476,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeResumeDiscon
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeRecover<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeRecover<'l>(
     mut env: JNIEnv<'l>,
     _class: JClass<'l>,
 ) -> jlongArray {
@@ -496,7 +496,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeRecover<'l>(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeHashFile<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeHashFile<'l>(
     mut env: JNIEnv<'l>,
     _class: JClass<'l>,
     path: JString<'l>,
@@ -519,7 +519,7 @@ pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeHashFile<'l>
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_glassfm_files_core_NativeCore_nativeShutdown<'l>(
+pub extern "system" fn Java_com_cfiles_app_core_NativeCore_nativeShutdown<'l>(
     _env: JNIEnv<'l>,
     _class: JClass<'l>,
 ) {

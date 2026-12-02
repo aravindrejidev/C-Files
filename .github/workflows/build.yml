@@ -81,6 +81,21 @@ jobs:
           fi
           echo "root=$ROOT" >> "$GITHUB_OUTPUT"
 
+      # The app was renamed from "Glass Files" (com.glassfm.files) to "C-Files" (com.cfiles.app). A ZIP can
+      # overwrite files but never delete them, so the old source folder may still be in the repository. Two
+      # copies of the same classes (and two R classes) would break the build, so remove the old one here.
+      - name: Remove sources left over from the old package name
+        shell: bash
+        run: |
+          set -euo pipefail
+          OLD="${{ steps.loc.outputs.root }}/filemanager/src/main/kotlin/com/glassfm"
+          if [ -d "$OLD" ]; then
+            echo "Removing stale $OLD"
+            rm -rf "$OLD"
+          else
+            echo "No stale sources found."
+          fi
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -134,7 +149,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: glass-files-debug-apk
+          name: c-files-debug-apk
           path: ${{ steps.loc.outputs.root }}/filemanager/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 

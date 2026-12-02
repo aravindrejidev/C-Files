@@ -1,4 +1,4 @@
-# Glass Files - Phase 1 (Core Engine + functional shell)
+# C-Files - Phase 1 (Core Engine + functional shell)
 
 Rust core (`rust-core/`) + Kotlin/Compose shell (`filemanager/`), merged into the
 `AndroidLiquidGlass-kmp` repository as a new Gradle module. The existing `:backdrop`, `:app`
@@ -9,7 +9,7 @@ and `:androidApp` modules are untouched.
 | Path | New / changed | Purpose |
 |---|---|---|
 | `rust-core/**` | new | Rust crate `fm_core` (cdylib): listing, copy/move engine, BLAKE3 verify, journal, queue, JNI bridge, tests |
-| `filemanager/**` | new | Android application module `com.glassfm.files` (Compose foundation UI, service, SAF) |
+| `filemanager/**` | new | Android application module `com.cfiles.app` (Compose foundation UI, service, SAF) |
 | `.github/workflows/build.yml` | new | `workflow_dispatch` + `push` -> builds the debug APK, uploads it as an artifact |
 | `settings.gradle.kts` | changed | original file; the UI modules are now included only if their folders exist, plus `include(":filemanager")` |
 | `gradle.properties`, `gradlew`, `gradlew.bat`, `gradle/wrapper/*` | new (identical copies from the template) | lets the module build on its own, without the template's UI modules |
@@ -43,15 +43,15 @@ cd rust-core && cargo test --no-default-features  # engine tests on the host (no
 
 ## Package / folder mapping
 
-* Gradle module `:filemanager`, namespace and applicationId `com.glassfm.files`, minSdk 23, compile/target 37
+* Gradle module `:filemanager`, namespace and applicationId `com.cfiles.app`, minSdk 23, compile/target 37
   (same SDK/AGP/Kotlin/Compose versions as the reference modules; plugins `android.application` + `kotlin.compose`).
-* Kotlin packages under `filemanager/src/main/kotlin/com/glassfm/files/`: `core` (JNI facade, models),
+* Kotlin packages under `filemanager/src/main/kotlin/com/cfiles/app/`: `core` (JNI facade, models),
   `fs` (Location / FileBackend / SAF), `storage` (volume detection), `transfer` (store, planner, service,
   notifications), `ui` (Phase 1 Compose shell).
 * Phase 2 will add `implementation(project(":backdrop"))` (package `com.kyant.backdrop`) and replace the plain
   panels in `ui/Theme.kt` with the Liquid Glass components. Phase 1 deliberately does not depend on it.
 * **Renaming the Kotlin package?** The JNI symbols in `rust-core/src/jni_bridge.rs` are named after
-  `com.glassfm.files.core.NativeCore` (`Java_com_glassfm_files_core_NativeCore_*`). Change them together.
+  `com.cfiles.app.core.NativeCore` (`Java_com_cfiles_app_core_NativeCore_*`). Change them together.
 
 ## Engine design (rust-core)
 
